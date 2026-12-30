@@ -209,7 +209,7 @@ async function veCaoDiem() {
   const thang = [...new Set([...ds.map((c) => c.ngay.slice(0, 7)), dau])].sort();
   const noiBat = ds.filter((c) => c.noiBat !== '0');
   $('main').innerHTML = `<div class="dau"><img src="images/chu-hieu.png" alt="Xuân Tình Nguyện TDTU 2027">
-      <p>${t('Tuổi trẻ TDTU - Lan toả yêu thương, sẻ chia cộng đồng')} ♡</p></div>
+      <p>${t('Mang xuân đến mọi nhà, tình nguyện khắp muôn nơi')} ♡</p></div>
     <div class="trang-lich">
       <section class="khung"><div class="tieu"><div><h2>📅 ${t('LỊCH CÁC NGÀY CAO ĐIỂM')}</h2>
         <small>${t('Đừng bỏ lỡ những cột mốc quan trọng của chiến dịch nhé!')}</small></div>

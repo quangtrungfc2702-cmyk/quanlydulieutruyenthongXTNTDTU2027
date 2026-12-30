@@ -1,0 +1,26 @@
+dialog.lathu{width:min(520px,94vw);padding:26px 22px;text-align:center;overflow-x:hidden;border:2px solid #e9cf8f;border-radius:30px;color:#5a3d22;background:radial-gradient(circle at 50% 30%,#fff,#fdf3e3 55%,#f8dfd8);box-shadow:0 24px 70px #5a2a1066;animation:hien .7s ease-out}
+dialog.lathu::backdrop{background:#3a1f1499;backdrop-filter:blur(4px)}
+@keyframes hien{from{opacity:0;scale:.9}}
+.lathu h2{margin:0;color:#b3261e;letter-spacing:1px}.gioithieu{font-style:italic;margin:6px 0}
+.tat{position:absolute;right:14px;top:12px;border:0;background:none;font-size:1.2rem;cursor:pointer}
+.phong{position:relative;width:min(300px,78%);height:180px;margin:46px auto 20px;perspective:800px;animation:noi 4s ease-in-out infinite}
+@keyframes noi{50%{translate:0 -10px;rotate:1deg}}
+.phong>div{position:absolute;inset:0;transition:all .8s ease}
+.than{z-index:3;clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%);background:linear-gradient(115deg,#fff9 20%,#f6d9a066 45%,#fff 50%,#f8c9c955 60%,#fff8) 0/250% 100%;backdrop-filter:blur(6px);border-bottom:4px solid #dcb866;animation:loang 4s linear infinite}
+.phong{filter:drop-shadow(0 12px 18px #b8893a66)}
+@keyframes loang{to{background-position:250% 0}}
+.phong .nap{z-index:4;transform-origin:top;clip-path:polygon(0 0,100% 0,50% 58%);background:linear-gradient(160deg,#fff,#f3dca6 60%,#fff6)}
+.phong .thiep{z-index:2;inset:14px 18px;background:#fffdf6;border:2px solid #dcb866;border-radius:8px}
+.phong .dau-thu{z-index:5;inset:74px auto auto calc(50% - 27px);width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:2rem;color:#ffe9a8;background:radial-gradient(circle at 35% 30%,#f4796b,#a31621);box-shadow:0 0 0 3px #f3dca6,0 0 20px #ffd76a}
+.dangmo .phong .dau-thu{rotate:360deg;scale:0}
+.dangmo .phong .nap{transform:rotateX(180deg);transition-delay:.4s;z-index:1}
+.dangmo .phong .thiep{translate:0 -70px;transition-delay:.9s}
+.dangmo .phong{filter:drop-shadow(0 0 28px #ffd76a)}
+.damo .phong,.damo .moi,.damo .mo-thu{display:none}
+.mo-thu,.dong-thu{font:inherit;font-weight:600;border:2px solid #e9cf8f;border-radius:99px;padding:12px 28px;color:#fff;background:linear-gradient(135deg,#c8202f,#e8604c);cursor:pointer}
+.lathu article{margin-top:14px;padding:20px;background:#fffdf8;border:1px solid #dcb866;border-radius:18px;animation:hien .8s}
+.loinhan{font-size:1.15rem;line-height:1.7}.ky{text-align:right;font-weight:600;color:#b3261e}
+.bay{position:absolute;top:-24px;font-style:normal;pointer-events:none;opacity:.8;animation:rotxuong 12s linear infinite}
+.bay.sao{color:#e3b23c}
+@keyframes rotxuong{to{top:105%;rotate:300deg}}
+.nut-thu{position:fixed;right:16px;bottom:16px;z-index:6;width:56px;height:56px;border-radius:50%;border:2px solid #e9cf8f;background:#fffaf0;font-size:1.7rem;cursor:pointer;box-shadow:0 8px 20px #0003}

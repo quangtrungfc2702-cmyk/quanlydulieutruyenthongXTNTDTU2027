@@ -89,3 +89,14 @@ select{font:inherit;font-weight:600;padding:8px 14px;border-radius:99px;border:2
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:url('../images/nen.jpg') center bottom/cover}
 @media(min-width:900px){main>.luoi{grid-template-columns:repeat(4,1fr)}}
 .dau img{display:block;margin:0 auto}
+/* Màu theo hạn nộp */
+.o.tt-cho{background:#ffe566}.o.tt-xanh{background:#2e9e4f;color:#fff}.o.tt-do{background:#c62828;color:#fff}
+/* Hòm thư */
+#thu-gop{border:0;background:none;font-size:1.6rem;color:var(--dam);cursor:pointer;padding:0}
+/* Bảng xếp hạng */
+.capnhat{text-align:center;margin:0 auto 8px;width:fit-content;background:#fffd;border-radius:99px;padding:6px 20px;font-weight:600;color:var(--dam)}
+.hang{list-style:none;padding:0;margin:20px auto;max-width:620px;perspective:900px}
+.hang li{position:relative;margin-bottom:14px}
+.hang li>div{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px 22px;border-radius:14px;border:1px solid #fff;background:linear-gradient(115deg,#ffffffe6,#fff1a8cc 35%,#fffffff2 50%,#cdf0c4cc 75%,#ffffffd9);box-shadow:inset 0 2px 0 #fff,inset 0 -6px 14px #dcb86655,0 7px 0 #d8b14e,0 16px 24px #5a3a0040;transform:rotateX(8deg);animation:troi 3.6s ease-in-out infinite}
+@keyframes troi{50%{translate:0 -5px}}
+.hang b{font-family:'Baloo 2',system-ui,sans-serif;color:var(--dam)}.hang span{white-space:nowrap}.hang strong{font-size:1.6rem;color:#b3261e}

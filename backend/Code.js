@@ -7,7 +7,8 @@ var KHOA = ['Công nghệ thông tin','Dược','Điện - Điện tử','Kế t
   .map(function (t, i) { return { id: 'k' + (i + 1), ten: t }; });
 var BANG = { HoatDong: ['id','khoa','ten','batDau','ketThuc','diaBan','noiDung'],
   DuLieu: ['id','hdId','khoa','nguoi','linkBai','linkAnh','luc'],
-  CaoDiem: ['id','ten','ngay','diaBan','noiDung','anh','gio','noiBat','bieuTuong'] };
+  CaoDiem: ['id','ten','ngay','diaBan','noiDung','anh','gio','noiBat','bieuTuong'],
+  GopY: ['id','nhan','caiTien','ten','luc'] };
 
 /* Trước khi chạy: Cài đặt dự án > Thuộc tính tập lệnh > thêm MATKHAU_ADMIN. */
 function caiDat() {
@@ -22,7 +23,7 @@ function doPost(e) {
   try {
     var p = JSON.parse(e.postData.contents);
     // chỉ xếp hàng khi có ghi dữ liệu, việc đọc chạy song song
-    if (['dsKhoa', 'caoDiem', 'xem', 'tongQuan'].indexOf(p.viec) < 0) khoa.waitLock(20000);
+    if (['dsKhoa', 'caoDiem', 'xepHang', 'xem', 'tongQuan'].indexOf(p.viec) < 0) khoa.waitLock(20000);
     kq = xuLy_(p); kq.ok = true;
   } catch (err) { kq = { ok: false, loi: String(err.message || err), hetHan: !!err.hetHan }; }
   finally { khoa.releaseLock(); }
@@ -32,7 +33,21 @@ function doPost(e) {
 function xuLy_(p) {
   var props = PropertiesService.getScriptProperties();
   if (p.viec === 'dsKhoa') return { khoa: KHOA };
-  if (p.viec === 'caoDiem') return { ds: doc_('CaoDiem').sort(function (a, b) { return a.ngay.localeCompare(b.ngay); }) };
+  if (p.viec === 'caoDiem') return { ds: doc_('CaoDiem').sort(function (a, b) { return a.ngay.localeCompare(b.ngay); }),
+    donVi: doc_('HoatDong').map(function (h) {
+      return { id: h.id, ten: h.ten, ngay: h.batDau.slice(0, 10), gio: h.batDau.slice(11), diaBan: h.diaBan, noiDung: h.noiDung,
+        anh: '', bieuTuong: '🌼', donVi: timKhoa_(h.khoa).ten };
+    }) };
+  if (p.viec === 'xepHang') return JSON.parse(props.getProperty('xepHang') || '{"so":{},"capNhat":""}');
+  if (p.viec === 'guiThu') {
+    var c = CacheService.getScriptCache(), n = Number(c.get('thu') || 0);
+    if (n >= 40) loi_('Hòm thư đang bận. Vui lòng thử lại sau ít phút.');
+    var nhan = String(p.nhan || '').trim().slice(0, 2000), caiTien = String(p.caiTien || '').trim().slice(0, 2000);
+    if (!nhan && !caiTien) loi_('Hãy viết ít nhất một nội dung.');
+    c.put('thu', String(n + 1), 600);
+    them_('GopY', { id: Utilities.getUuid(), nhan: nhan, caiTien: caiTien, ten: String(p.ten || '').trim().slice(0, 100), luc: luc_() });
+    return {};
+  }
   if (p.viec === 'dangNhap') {
     var ai = p.ai === 'admin' ? 'admin' : timKhoa_(p.ai).id;
     var cache = CacheService.getScriptCache(), sai = Number(cache.get('sai_' + ai) || 0);
@@ -50,7 +65,13 @@ function xuLy_(p) {
     var id = admin ? timKhoa_(p.khoa).id : vai, dl = doc_('DuLieu').filter(function (d) { return d.khoa === id; });
     var hd = doc_('HoatDong').filter(function (h) { return h.khoa === id; })
       .sort(function (a, b) { return a.batDau.localeCompare(b.batDau); });
-    hd.forEach(function (h) { h.soGui = dl.filter(function (d) { return d.hdId === h.id; }).length; });
+    hd.forEach(function (h) {
+      var gui = dl.filter(function (d) { return d.hdId === h.id; });
+      h.soGui = gui.length;
+      // tính theo lần gửi đầu tiên: trong 72 giờ sau khi kết thúc là đúng hạn
+      var dau = gui.map(function (d) { return d.luc; }).sort()[0];
+      h.trangThai = !dau ? '' : Date.parse(dau + ':00Z') - Date.parse(h.ketThuc + ':00Z') <= 72 * 36e5 ? 'xanh' : 'do';
+    });
     return { khoa: timKhoa_(id), hoatDong: hd, duLieu: admin ? dl : [] };
   }
   if (p.viec === 'gui') {
@@ -59,12 +80,19 @@ function xuLy_(p) {
     if (h.khoa !== vai) loi_('Hoạt động không thuộc Khoa này.');
     them_('DuLieu', { id: Utilities.getUuid(), hdId: h.id, khoa: vai, nguoi: chu_(p.nguoi, 100, 'Người nhập dữ liệu'),
       linkBai: link_(p.linkBai, false), linkAnh: link_(p.linkAnh, true),
-      luc: Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', "yyyy-MM-dd'T'HH:mm") });
+      luc: luc_() });
     return {};
   }
   if (p.viec === 'luuHd') return luuHd_(p.hd || {}, vai);
   if (!admin) loi_('Chỉ admin được làm việc này.');
   if (/CaoDiem$|AnhCd$/.test(p.viec)) return caoDiem_(p);
+  if (p.viec === 'homThu') return { ds: doc_('GopY').reverse() };
+  if (p.viec === 'luuXepHang') {
+    var so = {};
+    KHOA.slice(0, 17).forEach(function (k) { so[k.id] = Math.max(0, Math.floor(Number(p.so && p.so[k.id]) || 0)); });
+    props.setProperty('xepHang', JSON.stringify({ so: so, capNhat: String(p.capNhat || '').slice(0, 16) }));
+    return {};
+  }
   if (p.viec === 'tongQuan') {
     var all = doc_('HoatDong'), du = doc_('DuLieu');
     return { khoa: KHOA.map(function (k) {
@@ -129,6 +157,7 @@ function caoDiem_(p) {
   return {};
 }
 
+function luc_() { return Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', "yyyy-MM-dd'T'HH:mm"); }
 function loi_(m, hetHan) { var e = new Error(m); e.hetHan = hetHan; throw e; }
 function timKhoa_(id) { return KHOA.filter(function (k) { return k.id === id; })[0] || loi_('Không tìm thấy Khoa.'); }
 function timHd_(id) { return doc_('HoatDong').filter(function (h) { return h.id === id; })[0] || loi_('Không tìm thấy hoạt động.'); }

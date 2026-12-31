@@ -11,7 +11,7 @@ try { ngu = localStorage.getItem('xtn.ngu') || 'vi'; } catch {}
 const t = (s) => (ngu === 'en' && EN[s]) || s;
 const tk = (s) => (ngu === 'en' && s.startsWith('Khoa ') && EN[s.slice(5)] ? 'Faculty of ' + EN[s.slice(5)] : (ngu === 'en' && EN[s]) || s);
 
-const DOC = ['dsKhoa', 'caoDiem', 'xem', 'tongQuan'];
+const DOC = ['dsKhoa', 'xepHang', 'homThu', 'caoDiem', 'xem', 'tongQuan'];
 const NHO = ['dsKhoa', 'caoDiem']; // dữ liệu công khai, giữ tạm 5 phút
 async function goi(viec, them = {}, vai) {
   const trangLuc = location.hash, khoaNho = 'xtn.nho.' + viec;
@@ -65,9 +65,9 @@ function dangNhap(ai, ten, sau) {
   });
 }
 
-const oHd = (h, i) => `<button class="o m${i % 6}" data-id="${h.id}">
+const oHd = (h, i) => `<button class="o tt-${h.trangThai || 'cho'}" data-id="${h.id}">
   <b>${esc(h.ten)}</b><span>${t('Bắt đầu')}: ${ngay(h.batDau)}</span><span>${esc(h.diaBan)}</span>
-  <em>${h.soGui ? `✓ ${t('Đã gửi')}: ${h.soGui}` : t('Chưa có dữ liệu')}</em></button>`;
+  <em>${h.soGui ? `✓ ${t(h.trangThai === 'do' ? 'Nộp trễ hạn' : 'Nộp đúng hạn')} (${h.soGui})` : t('Chưa có dữ liệu')}</em></button>`;
 const thongTin = (h) => `<h2>${esc(h.ten)}</h2><dl>
   <dt>${t('Bắt đầu')}</dt><dd>${ngay(h.batDau)}</dd><dt>${t('Kết thúc')}</dt><dd>${ngay(h.ketThuc)}</dd>
   <dt>${t('Địa bàn')}</dt><dd>${esc(h.diaBan)}</dd></dl><p class="nd">${esc(h.noiDung)}</p>`;
@@ -114,9 +114,10 @@ async function veAdmin(id) {
     return;
   }
   if (id === 'cao-diem') return veAdminCd();
+  if (id === 'hom-thu') return veHomThu();
   if (!id) {
     const r = await goi('tongQuan', {}, 'admin');
-    $('main').innerHTML = `<h2>${t('Quản lý dữ liệu truyền thông')}</h2><p><a class="nut" href="#/admin/cao-diem">${t('Đăng hoạt động cao điểm')}</a></p>
+    $('main').innerHTML = `<h2>${t('Quản lý dữ liệu truyền thông')}</h2><p><a class="nut" href="#/admin/cao-diem">${t('Đăng hoạt động cao điểm')}</a> <a class="nut" href="#/don-vi">${t('Cập nhật bảng xếp hạng')}</a> <a class="nut" href="#/admin/hom-thu">${t('Hòm thư góp ý')}</a></p>
       <p><button class="phu" id="doi">${t('Đổi mật khẩu admin')}</button> <button class="phu" id="ra">${t('Đăng xuất')}</button></p>
       <div class="luoi">${r.khoa.map((k, i) => `<a class="o m${i % 6}" href="#/admin/${k.id}"><b>${esc(tk(k.ten))}</b>
         <span>${t('Hoạt động')}: ${k.soHd}, ${t('Lượt gửi')}: ${k.soGui}</span><em>${t(k.coMk ? 'Đã có mật khẩu' : 'Chưa tạo mật khẩu')}</em></a>`).join('')}</div>`;
@@ -176,6 +177,7 @@ async function ve() {
   $('main').innerHTML = `<p style="text-align:center">${t('Đang tải…')}</p>`;
   try {
     if (trang === 'cao-diem') return await veCaoDiem();
+    if (trang === 'don-vi') return await veDonVi();
     if (!dsKhoa.length) dsKhoa = (await goi('dsKhoa')).khoa;
     if (trang === 'admin') await veAdmin(id);
     else if (trang === 'khoa') await veKhoa(id);
@@ -196,18 +198,19 @@ const homNay = () => new Date().toLocaleDateString('sv', { timeZone: 'Asia/Ho_Ch
 
 const BIEU_TUONG = ['📣', '🚀', '❤️', '🎁', '⭐', '👥', '🌼', '🧧'];
 function moChiTiet(c) {
-  hop(`<h2>${esc(c.ten)}</h2><p>${esc(c.diaBan)}<br>${thoiGian(c)}</p><p class="nd">${esc(c.noiDung)}</p>
+  hop(`<h2>${esc(c.ten)}</h2><p>${c.donVi ? `<b>${esc(tk(c.donVi))}</b><br>` : ''}${esc(c.diaBan)}<br>${thoiGian(c)}</p><p class="nd">${esc(c.noiDung)}</p>
     ${dsAnh(c).map((a) => `<img class="to" src="${anhUrl(a, 1600)}" alt="" loading="lazy">`).join('')}`);
 }
 
 /** Trang xem: lịch tháng và bảng thông tin nổi bật. */
 async function veCaoDiem() {
-  const { ds } = await goi('caoDiem');
+  const kq = await goi('caoDiem');
+  const noiBat = kq.ds.filter((c) => c.noiBat !== '0');
+  const ds = [...kq.ds, ...(kq.donVi || [])].sort((a, b) => a.ngay.localeCompare(b.ngay));
   const nay = homNay(), chu = ngu === 'en' ? 'en-GB' : 'vi-VN';
   const gan = ds.find((c) => c.ngay >= nay) || ds[ds.length - 1];
   const dau = (gan ? gan.ngay : nay).slice(0, 7);
   const thang = [...new Set([...ds.map((c) => c.ngay.slice(0, 7)), dau])].sort();
-  const noiBat = ds.filter((c) => c.noiBat !== '0');
   $('main').innerHTML = `<div class="dau"><img src="images/chu-hieu.png" alt="Xuân Tình Nguyện TDTU 2027">
       <p>${t('Mang xuân đến mọi nhà, tình nguyện khắp muôn nơi')} ♡</p></div>
     <div class="trang-lich">
@@ -228,12 +231,18 @@ async function veCaoDiem() {
       const d = new Date(Date.UTC(y, th - 1, i + 1 - lui)), iso = d.toISOString().slice(0, 10);
       const co = ds.filter((c) => c.ngay === iso);
       return `<div class="ngay${iso.slice(0, 7) === m ? '' : ' mo'}${co.length ? ' co' : ''}${i % 7 === 6 ? ' cn' : ''}${iso === nay ? ' nay' : ''}">
-        <span>${d.getUTCDate()}</span>${co.map((c) => `<button data-id="${c.id}"><i>${esc(c.bieuTuong || '⭐')}</i><b>${esc(c.ten)}</b></button>`).join('')}</div>`;
+        <span>${d.getUTCDate()}</span>${co.slice(0, 3).map((c) => `<button data-id="${c.id}"><i>${esc(c.bieuTuong || '⭐')}</i><b>${esc(c.ten)}</b></button>`).join('')}${co.length > 3 ? `<button data-ngay="${iso}">+${co.length - 3}</button>` : ''}</div>`;
     }).join('');
   };
   veThang(dau);
   $('#thang').onchange = (e) => veThang(e.target.value);
   $('.trang-lich').onclick = (e) => {
+    const ngayXem = e.target.closest('[data-ngay]')?.dataset.ngay;
+    if (ngayXem) {
+      const d = hop(`<h2>${ngayXem.split('-').reverse().join('/')}</h2>${ds.filter((c) => c.ngay === ngayXem).map((c) => `<button class="tin" data-id="${c.id}"><span><b>${esc(c.ten)}</b>${esc(tk(c.donVi || ''))}</span></button>`).join('')}`);
+      d.onclick = (ev) => { const c = ds.find((x) => x.id === ev.target.closest('[data-id]')?.dataset.id); if (c) moChiTiet(c); };
+      return;
+    }
     const c = ds.find((x) => x.id === e.target.closest('[data-id]')?.dataset.id);
     if (c) moChiTiet(c);
   };
@@ -285,7 +294,9 @@ function veThanh(trang) {
   $('#tc').classList.toggle('dang', !trang || trang === 'khoa');
   $('#cd').classList.toggle('dang', trang === 'cao-diem');
   $('#qt').classList.toggle('dang', trang === 'admin');
-  $('header').hidden = trang === 'cao-diem' || trang === 'admin';
+  $('header').hidden = ['cao-diem', 'admin', 'don-vi'].includes(trang);
+  $('#dv').textContent = t('Thông tin đơn vị');
+  $('#dv').classList.toggle('dang', trang === 'don-vi');
   document.body.dataset.trang = trang || '';
 }
 addEventListener('hashchange', ve);
